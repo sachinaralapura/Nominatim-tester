@@ -2,15 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Nominatim Reverse Geocode Tester – Latitude/Longitude to Address</title>
-    <meta name="description" content="Free online tool to test Nominatim reverse geocoding. Enter latitude and longitude to get the address, with response time and raw JSON.">
-    <link rel="canonical" href="https://nominatim-tester.incursion.duckdns.org/">
-    <meta name="robots" content="index,follow">
-    <meta property="og:title" content="Nominatim Reverse Geocode Tester">
-    <meta property="og:description" content="Test reverse geocoding against a Nominatim server.">
-    <meta property="og:url" content="https://nominatim-tester.incursion.duckdns.org/">
-    <meta property="og:type" content="website">
-    <meta name="twitter:card" content="summary">
+    <title>
+      Nominatim Reverse Geocode Tester – Latitude/Longitude to Address
+    </title>
+    <meta
+      name="description"
+      content="Free online tool to test Nominatim reverse geocoding. Enter latitude and longitude to get the address, with response time and raw JSON."
+    />
+    <link
+      rel="canonical"
+      href="https://nominatim-tester.incursion.duckdns.org/"
+    />
+    <meta name="robots" content="index,follow" />
+    <meta property="og:title" content="Nominatim Reverse Geocode Tester" />
+    <meta
+      property="og:description"
+      content="Test reverse geocoding against a Nominatim server."
+    />
+    <meta
+      property="og:url"
+      content="https://nominatim-tester.incursion.duckdns.org/"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link
       rel="icon"
@@ -158,8 +172,17 @@
   </head>
   <body>
     <header>
-      <b>Nominatim reverse geocode tester</b><small id="nom"></small>
+      <h1 style="font-size: 16px; margin: 0">
+        Nominatim Reverse Geocode Tester
+      </h1>
+      <p style="display:none;">
+        Convert latitude and longitude to an address with a Nominatim server.
+        Compare results across zoom levels 0–18 and inspect the raw JSON
+        response.
+      </p>
+      <small id="nom"></small>
     </header>
+
     <main>
       <form id="f">
         <div class="row">
