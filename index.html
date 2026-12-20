@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Nominatim Reverse Geocode Tester – Latitude/Longitude to Address</title>
+    <meta name="description" content="Free online tool to test Nominatim reverse geocoding. Enter latitude and longitude to get the address, with response time and raw JSON.">
+    <link rel="canonical" href="https://nominatim-tester.incursion.duckdns.org/">
+    <meta name="robots" content="index,follow">
+    <meta property="og:title" content="Nominatim Reverse Geocode Tester">
+    <meta property="og:description" content="Test reverse geocoding against a Nominatim server.">
+    <meta property="og:url" content="https://nominatim-tester.incursion.duckdns.org/">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f2937'/%3E%3Cpath d='M32 10c-9.4 0-17 7.4-17 16.5C15 39 32 54 32 54s17-15 17-27.5C49 17.400 41.400 10 32 10z' fill='%232563eb'/%3E%3Ccircle cx='32' cy='26.500' r='7' fill='%23fff'/%3E%3C/svg%3E"
+    />
+    <style>
+      body {
+        font:
+          14px system-ui,
+          sans-serif;
+        margin: 0;
+        background: #f5f6f8;
+        color: #222;
+      }
+      header {
+        background: #1f2937;
+        color: #fff;
+        padding: 10px 16px;
+        display: flex;
+        gap: 12px;
+        align-items: baseline;
+      }
+      header small {
+        opacity: 0.7;
+      }
+      main {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      form {
+        background: #fff;
+        padding: 14px;
+        border-radius: 6px;
+        box-shadow: 0 1px 3px #0002;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 10px;
+        align-items: end;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        font-size: 12px;
+        color: #555;
+        gap: 3px;
+      }
+      input[type="text"],
+      select {
+        padding: 6px 8px;
+        border: 1px solid #bbb;
+        border-radius: 4px;
+        font-size: 14px;
+      }
+      label.chk {
+        flex-direction: row;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        color: #222;
+      }
+      fieldset {
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 6px 10px;
+      }
+      legend {
+        font-size: 12px;
+        color: #555;
+      }
+      button {
+        padding: 7px 16px;
+        border: 0;
+        border-radius: 4px;
+        background: #2563eb;
+        color: #fff;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      button.sec {
+        background: #6b7280;
+      }
+      #status {
+        margin: 10px 0;
+        font-size: 13px;
+        color: #555;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px #0002;
+      }
+      th,
+      td {
+        padding: 6px 10px;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+        vertical-align: top;
+      }
+      th {
+        background: #e5e7eb;
+        font-size: 12px;
+      }
+      tr.sel td {
+        background: #eff6ff;
+      }
+      tr.clickable {
+        cursor: pointer;
+      }
+      tr.clickable:hover td {
+        background: #f3f4f6;
+      }
+      .muted {
+        color: #999;
+      }
+      .err {
+        color: #b91c1c;
+      }
+      .chip {
+        display: inline-block;
+        background: #e5e7eb;
+        border-radius: 10px;
+        padding: 0 7px;
+        font-size: 12px;
+      }
+      pre {
+        background: #111827;
+        color: #d1d5db;
+        padding: 12px;
+        border-radius: 6px;
+        overflow: auto;
+        max-height: 420px;
+      }
+      h3 {
+        margin: 18px 0 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>Nominatim reverse geocode tester</b><small id="nom"></small>
+    </header>
+    <main>
+      <form id="f">
+        <div class="row">
+          <label
+            >Lat, Lon (paste "12.97, 77.55")
+            <input
+              type="text"
+              id="coords"
+              size="34"
+              value="12.9725, 77.5528"
+              autofocus
+            />
+          </label>
+          <label
+            >Language (accept-language)
+            <input type="text" id="lang" size="10" placeholder="en,kn" />
+          </label>
+          <label
+            >Zoom range
+            <span
+              ><select id="zmin"></select>
+              to
+              <select id="zmax"></select
+            ></span>
+          </label>
+          <button type="submit">Reverse geocode</button>
+          <button type="button" class="sec" id="chk">Check server</button>
+        </div>
+        <div class="row">
+          <fieldset>
+            <legend>Extra output</legend>
+            <label class="chk"
+              ><input type="checkbox" id="addressdetails" checked />
+              addressdetails</label
+            >
+            <label class="chk"
+              ><input type="checkbox" id="namedetails" /> namedetails</label
+            >
+            <label class="chk"
+              ><input type="checkbox" id="extratags" /> extratags</label
+            >
+            <label class="chk"
+              ><input type="checkbox" id="entrances" /> entrances</label
+            >
+          </fieldset>
+          <fieldset>
+            <legend>layer (none checked = default)</legend>
+            <label class="chk"
+              ><input type="checkbox" name="layer" value="address" />
+              address</label
+            >
+            <label class="chk"
+              ><input type="checkbox" name="layer" value="poi" /> poi</label
+            >
+            <label class="chk"
+              ><input type="checkbox" name="layer" value="railway" />
+              railway</label
+            >
+            <label class="chk"
+              ><input type="checkbox" name="layer" value="natural" />
+              natural</label
+            >
+            <label class="chk"
+              ><input type="checkbox" name="layer" value="manmade" />
+              manmade</label
+            >
+          </fieldset>
+          <fieldset>
+            <legend>Polygon</legend>
+            <label
+              >polygon_threshold
+              <input
+                type="text"
+                id="polygon_threshold"
+                size="6"
+                placeholder="0.0"
+              />
+            </label>
+            <label class="chk"
+              ><input type="checkbox" id="polygon_geojson" />
+              polygon_geojson</label
+            >
+          </fieldset>
+          <label
+            >format
+            <select id="format">
+              <option value="jsonv2">jsonv2</option>
+              <option value="json">json</option>
+              <option value="geojson">geojson</option>
+              <option value="geocodejson">geocodejson</option>
+            </select>
+          </label>
+        </div>
+      </form>
+
+      <div id="status"></div>
+      <table id="tbl" hidden>
+        <thead>
+          <tr>
+            <th>Zoom</th>
+            <th>Level</th>
+            <th>Name</th>
+            <th>Display name</th>
+            <th>Category / type</th>
+            <th>OSM</th>
+            <th>ms</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <h3 id="rawh" hidden>
+        Raw response <span class="chip" id="rawz"></span>
+        <span class="chip" id="rawurl"></span>
+      </h3>
+      <pre id="raw" hidden></pre>
+    </main>
+
+    <script>
+      const LEVELS = {
+        0: "country",
+        1: "",
+        2: "",
+        3: "country",
+        4: "state",
+        5: "state district",
+        6: "county",
+        7: "",
+        8: "county",
+        9: "",
+        10: "city",
+        11: "",
+        12: "town / borough",
+        13: "",
+        14: "village / suburb",
+        15: "",
+        16: "major streets",
+        17: "minor streets",
+        18: "building",
+      };
+      const $ = (id) => document.getElementById(id);
+      const results = {};
+      let lastUrls = {};
+
+      for (const s of [$("zmin"), $("zmax")]) {
+        for (let z = 0; z <= 18; z++) s.add(new Option(z, z));
+      }
+      $("zmin").value = 0;
+      $("zmax").value = 18;
+
+      // API base: same origin when served by server.js, otherwise the tester server on :3999
+      // (e.g. page opened via Live Server / file://). Override with ?api=http://host:port
+
+      let API =
+        new URLSearchParams(location.search).get("api") ||
+        (["localhost", "127.0.0.1"].includes(location.hostname) &&
+        location.port !== "3999"
+          ? "http://127.0.0.1:3999"
+          : "");
+
+      fetch(API + "/api/config")
+        .then((r) => r.json())
+        // .then((c) => ($("nom").textContent = c.nominatim))
+        .catch(
+          () =>
+            ($("nom").innerHTML =
+              `<span class="err">tester server not reachable at ${API || location.origin}. Run: node server.js</span>`),
+        );
+
+      function parseCoords(s) {
+        const m = s.match(/(-?\d+(?:\.\d+)?)\s*[, ;\s]\s*(-?\d+(?:\.\d+)?)/);
+        if (!m) return null;
+        const lat = +m[1],
+          lon = +m[2];
+        if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+        return { lat, lon };
+      }
+
+      function params(zoom, c) {
+        const p = new URLSearchParams({
+          lat: c.lat,
+          lon: c.lon,
+          zoom,
+          format: $("format").value,
+        });
+        if ($("addressdetails").checked) p.set("addressdetails", 1);
+        if ($("namedetails").checked) p.set("namedetails", 1);
+        if ($("extratags").checked) p.set("extratags", 1);
+        if ($("entrances").checked) p.set("entrances", 1);
+        if ($("polygon_geojson").checked) p.set("polygon_geojson", 1);
+        if ($("polygon_threshold").value)
+          p.set("polygon_threshold", $("polygon_threshold").value);
+        if ($("lang").value.trim())
+          p.set("accept-language", $("lang").value.trim());
+        const layers = [
+          ...document.querySelectorAll("input[name=layer]:checked"),
+        ].map((e) => e.value);
+        if (layers.length) p.set("layer", layers.join(","));
+        return p;
+      }
+
+      // Normalise the different formats to {name, display, cat, osm}
+      function summarise(d) {
+        const f = d?.features?.[0];
+        if (f) {
+          // geojson / geocodejson
+          const pr = f.properties.geocoding || f.properties;
+          return {
+            name: pr.name || pr.label?.split(",")[0] || "",
+            display: pr.display_name || pr.label || "",
+            cat: [pr.category || pr.type, pr.type && pr.category ? pr.type : ""]
+              .filter(Boolean)
+              .join(" / "),
+            osm: pr.osm_type ? `${pr.osm_type} ${pr.osm_id}` : "",
+          };
+        }
+        return {
+          name: d.name || d.namedetails?.name || "",
+          display: d.display_name || "",
+          cat: [d.category || d.class, d.type].filter(Boolean).join(" / "),
+          osm: d.osm_type ? `${d.osm_type} ${d.osm_id}` : "",
+        };
+      }
+
+      async function lookup(zoom, c) {
+        const url = API + "/api/reverse?" + params(zoom, c);
+        lastUrls[zoom] = url;
+        const t0 = performance.now();
+        try {
+          const r = await fetch(url);
+          const ms = Math.round(performance.now() - t0);
+          const data = await r.json();
+          if (!r.ok)
+            return {
+              zoom,
+              ms,
+              error: data.error?.message || data.error || `HTTP ${r.status}`,
+              data,
+            };
+          if (data.error)
+            return { zoom, ms, error: data.error.message || data.error, data };
+          return { zoom, ms, data, ...summarise(data) };
+        } catch (e) {
+          return {
+            zoom,
+            ms: Math.round(performance.now() - t0),
+            error: e.message,
+          };
+        }
+      }
+
+      function esc(s) {
+        return String(s ?? "").replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
+      }
+
+      function showRaw(z) {
+        const r = results[z];
+        if (!r) return;
+        document
+          .querySelectorAll("#tbl tbody tr")
+          .forEach((tr) => tr.classList.toggle("sel", tr.dataset.z == z));
+        $("rawh").hidden = $("raw").hidden = false;
+        $("rawz").textContent = "zoom " + z;
+        $("rawurl").textContent = lastUrls[z].replace(API + "/api/", "/");
+        $("raw").textContent = JSON.stringify(
+          r.data ?? { error: r.error },
+          null,
+          2,
+        );
+      }
+
+      $("f").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const c = parseCoords($("coords").value);
+        if (!c) {
+          $("status").innerHTML =
+            '<span class="err">Enter valid "lat, lon".</span>';
+          return;
+        }
+        const zmin = Math.min(+$("zmin").value, +$("zmax").value);
+        const zmax = Math.max(+$("zmin").value, +$("zmax").value);
+        $("status").textContent = "Looking up…";
+        const zs = [];
+        for (let z = zmin; z <= zmax; z++) zs.push(z);
+        const out = await Promise.all(zs.map((z) => lookup(z, c)));
+        const tb = document.querySelector("#tbl tbody");
+        tb.innerHTML = "";
+        for (const k in results) delete results[k];
+        let prev = null;
+        for (const r of out) {
+          results[r.zoom] = r;
+          const same = prev && r.display && r.display === prev;
+          prev = r.display || prev;
+          const tr = document.createElement("tr");
+          tr.className = "clickable";
+          tr.dataset.z = r.zoom;
+          tr.innerHTML = r.error
+            ? `<td>${r.zoom}</td><td class="muted">${esc(LEVELS[r.zoom])}</td><td colspan="4" class="err">${esc(r.error)}</td><td>${r.ms}</td>`
+            : `<td><b>${r.zoom}</b></td><td class="muted">${esc(LEVELS[r.zoom])}</td>
+         <td>${r.name ? esc(r.name) : '<span class="muted">(none)</span>'}</td>
+         <td class="${same ? "muted" : ""}">${esc(r.display)}</td>
+         <td>${r.cat ? `<span class="chip">${esc(r.cat)}</span>` : ""}</td>
+         <td>${esc(r.osm)}</td><td>${r.ms}</td>`;
+          tr.onclick = () => showRaw(r.zoom);
+          tb.appendChild(tr);
+        }
+        $("tbl").hidden = false;
+        $("status").textContent =
+          `${c.lat}, ${c.lon}. Click a row for the raw response. Greyed display names repeat the previous zoom.`;
+        showRaw(zmax);
+      });
+
+      $("chk").onclick = async () => {
+        try {
+          const r = await fetch(API + "/api/status?format=json");
+          const t = await r.text();
+          $("status").innerHTML = r.ok
+            ? `Nominatim status: <b>${esc(t)}</b>`
+            : `<span class="err">${esc(t)}</span>`;
+        } catch (e) {
+          $("status").innerHTML = `<span class="err">${esc(e.message)}</span>`;
+        }
+      };
+    </script>
+  </body>
+</html>
