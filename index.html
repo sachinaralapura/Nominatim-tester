@@ -26,11 +26,7 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f2937'/%3E%3Cpath d='M32 10c-9.4 0-17 7.4-17 16.5C15 39 32 54 32 54s17-15 17-27.5C49 17.400 41.400 10 32 10z' fill='%232563eb'/%3E%3Ccircle cx='32' cy='26.500' r='7' fill='%23fff'/%3E%3C/svg%3E"
-    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <style>
       body {
         font:
@@ -168,7 +164,85 @@
       h3 {
         margin: 18px 0 6px;
       }
+      #theme {
+        padding: 3px 10px;
+        align-self: center;
+      }
+
+      /* Dark theme */
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      html[data-theme="dark"] body {
+        background: #0f172a;
+        color: #e2e8f0;
+      }
+      html[data-theme="dark"] header {
+        background: #020617;
+        border-bottom: 1px solid #1e293b;
+      }
+      html[data-theme="dark"] form,
+      html[data-theme="dark"] table {
+        background: #1e293b;
+        box-shadow: 0 1px 3px #0006;
+      }
+      html[data-theme="dark"] label,
+      html[data-theme="dark"] legend,
+      html[data-theme="dark"] #status {
+        color: #94a3b8;
+      }
+      html[data-theme="dark"] label.chk {
+        color: #e2e8f0;
+      }
+      html[data-theme="dark"] input[type="text"],
+      html[data-theme="dark"] select {
+        background: #0f172a;
+        color: #e2e8f0;
+        border-color: #475569;
+      }
+      html[data-theme="dark"] fieldset {
+        border-color: #334155;
+      }
+      html[data-theme="dark"] th {
+        background: #334155;
+        color: #e2e8f0;
+      }
+      html[data-theme="dark"] th,
+      html[data-theme="dark"] td {
+        border-bottom-color: #334155;
+      }
+      html[data-theme="dark"] tr.sel td {
+        background: #1e3a5f;
+      }
+      html[data-theme="dark"] tr.clickable:hover td {
+        background: #273449;
+      }
+      html[data-theme="dark"] .muted {
+        color: #94a3b8;
+      }
+      html[data-theme="dark"] .err {
+        color: #f87171;
+      }
+      html[data-theme="dark"] .chip {
+        background: #334155;
+        color: #e2e8f0;
+      }
+      html[data-theme="dark"] pre {
+        background: #020617;
+        border: 1px solid #1e293b;
+      }
     </style>
+    <script>
+      // Apply saved (or system) theme before first paint to avoid a flash
+      (function () {
+        var t = localStorage.getItem("theme");
+        if (!t)
+          t = matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
   </head>
   <body>
     <header>
@@ -180,7 +254,21 @@
         Compare results across zoom levels 0–18 and inspect the raw JSON
         response.
       </p>
+      <input
+        type="text"
+        id="server"
+        size="38"
+        placeholder="Nominatim server URL (empty = default)"
+        title="e.g. https://nominatim.example.com. Leave empty to use the default endpoint."
+        style="margin-left: auto"
+      />
       <small id="nom"></small>
+      <button
+        type="button"
+        class="sec"
+        id="theme"
+        aria-label="Toggle light/dark mode"
+      ></button>
     </header>
 
     <main>
@@ -297,6 +385,9 @@
       <h3 id="rawh" hidden>
         Raw response <span class="chip" id="rawz"></span>
         <span class="chip" id="rawurl"></span>
+        <button type="button" class="sec" id="copycurl" style="padding: 2px 10px">
+          Copy curl
+        </button>
       </h3>
       <pre id="raw" hidden></pre>
     </main>
@@ -351,6 +442,35 @@
             ($("nom").innerHTML =
               `<span class="err">tester server not reachable at ${API || location.origin}. Run: node server.js</span>`),
         );
+
+      // Light / dark mode toggle
+      function applyTheme(t) {
+        document.documentElement.dataset.theme = t;
+        $("theme").textContent = t === "dark" ? "☀️ Light" : "🌙 Dark";
+      }
+      applyTheme(document.documentElement.dataset.theme);
+      $("theme").onclick = () => {
+        const t =
+          document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        localStorage.setItem("theme", t);
+        applyTheme(t);
+      };
+
+      // Custom Nominatim base URL ("" = use the default endpoint via the tester server)
+      $("server").value = localStorage.getItem("nominatimServer") || "";
+      $("server").addEventListener("input", () =>
+        localStorage.setItem("nominatimServer", $("server").value.trim()),
+      );
+      function customBase() {
+        let v = $("server").value.trim().replace(/\/+$/, "");
+        if (!v) return "";
+        if (!/^https?:\/\//i.test(v)) v = "http://" + v;
+        return v;
+      }
+      function endpoint(name) {
+        const c = customBase();
+        return c ? `${c}/${name}` : `${API}/api/${name}`;
+      }
 
       function parseCoords(s) {
         const m = s.match(/(-?\d+(?:\.\d+)?)\s*[, ;\s]\s*(-?\d+(?:\.\d+)?)/);
@@ -408,7 +528,7 @@
       }
 
       async function lookup(zoom, c) {
-        const url = API + "/api/reverse?" + params(zoom, c);
+        const url = endpoint("reverse") + "?" + params(zoom, c);
         lastUrls[zoom] = url;
         const t0 = performance.now();
         try {
@@ -448,6 +568,7 @@
           .querySelectorAll("#tbl tbody tr")
           .forEach((tr) => tr.classList.toggle("sel", tr.dataset.z == z));
         $("rawh").hidden = $("raw").hidden = false;
+        shownZoom = z;
         $("rawz").textContent = "zoom " + z;
         $("rawurl").textContent = lastUrls[z].replace(API + "/api/", "/");
         $("raw").textContent = JSON.stringify(
@@ -456,6 +577,29 @@
           2,
         );
       }
+
+      let shownZoom = null;
+      function curlFor(z) {
+        const abs = new URL(lastUrls[z], location.href).href;
+        return `curl -s '${abs.replace(/'/g, "'\\''")}'`;
+      }
+      $("copycurl").onclick = async () => {
+        if (shownZoom == null) return;
+        const text = curlFor(shownZoom);
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        const b = $("copycurl");
+        b.textContent = "Copied";
+        setTimeout(() => (b.textContent = "Copy curl"), 1500);
+      };
 
       $("f").addEventListener("submit", async (ev) => {
         ev.preventDefault();
@@ -500,7 +644,7 @@
 
       $("chk").onclick = async () => {
         try {
-          const r = await fetch(API + "/api/status?format=json");
+          const r = await fetch(endpoint("status") + "?format=json");
           const t = await r.text();
           $("status").innerHTML = r.ok
             ? `Nominatim status: <b>${esc(t)}</b>`

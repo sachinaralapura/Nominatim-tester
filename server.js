@@ -19,6 +19,11 @@ const server = http.createServer(async (req, res) => {
     return res.end(fs.readFileSync(path.join(__dirname, 'index.html')));
   }
 
+  if (url.pathname === '/favicon.svg' || url.pathname === '/favicon.ico') {
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' });
+    return res.end(fs.readFileSync(path.join(__dirname, 'favicon.svg')));
+  }
+
   if (url.pathname === '/api/config') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ nominatim: NOMINATIM_URL }));
