@@ -2,6 +2,8 @@
 
 A small web tool for testing the reverse geocoding endpoint of a [Nominatim](https://nominatim.org/) server. Enter a latitude and longitude, and the tool shows the address Nominatim returns at each zoom level (0–18), along with response times and the raw JSON.
 
+**Live site:** https://nominatim-tester.incursion.duckdns.org/
+
 The project has no dependencies. It is a single Node.js server (`server.js`) and a single-page UI (`index.html`).
 
 ## Features
